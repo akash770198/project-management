@@ -75,7 +75,7 @@ const syncWorkspaceCreation = inngest.createFunction(
                 id: data.id,
                 name: data.name,
                 slug: data.slug,
-                ownerId: data.ownerId,
+                ownerId: data.created_by,
                 image_url: data.image_url
             }
         })
