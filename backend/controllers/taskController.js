@@ -68,7 +68,7 @@ export const updateTask = async (req, res) => {
 
         // Check if user has admin role for project
         const project = await prisma.project.findUnique({
-            where: {id: projectId},
+            where: {id: task.projectId},
             include: {members: {include: {user: true}}}
         })
 
@@ -76,28 +76,14 @@ export const updateTask = async (req, res) => {
             return res.status(404).json({message: "Project not found"})
         } else if(project.team_lead !== userId) {
             return res.status(403).json({message: "You are not admin here to make changes"})
-        } else if(assigneeId && !project.members.find((member) => member.user.id === assigneeId)) {
-            return res.status(403).json({message: "Assignee is not a member of the workspace/project"})
         }
 
-        const task = await prisma.task.create({
-            data: {
-                projectId,
-                title,
-                description,
-                priority,
-                assigneeId,
-                status,
-                due_date: new Date(due_date)
-            }
+        const updatedTask = await prisma.task.update({
+            where: {id: req.params.id},
+            data: req.body
         })
 
-        const taskWithAssignee = await prisma.task.findUnique({
-            where: {id: task.id},
-            include: {assignee: true}
-        })
-
-        res.json({task: taskWithAssignee, message: "Task Created Successfully"})
+        res.json({task: updatedTask, message: "Task Updated Successfully"})
     } catch (error) {
         console.log(error);
         res.status(500).json({message: error.code || error.message})
