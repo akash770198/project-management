@@ -142,8 +142,10 @@ const syncWorkspaceMemberCreation = inngest.createFunction(
 
 // Inngest function to send Email on Task Creation
 const sendTaskAssignmentEmail = inngest.createFunction(
-    {id: 'send-task-assignment-email'},
-    {event: "app/task.assigned"},
+    {
+        id: 'send-task-assignment-email',
+        triggers: [{ event: "app/task.assigned" }]
+    },
     async ({event, step}) => {
         const {taskId, origin} = event.data;
 

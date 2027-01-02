@@ -1,4 +1,4 @@
-import prisma from "../configs/prisma.js";
+import {prisma} from "../configs/prisma.js";
 
 // Add Comment
 export const addComment = async (req, res) => {
@@ -39,6 +39,7 @@ export const addComment = async (req, res) => {
         console.error(error)
         res.status(500).json({ message: error.message || error.code || "Internal server error" })
     }
+}
 
     // Get Comments for a Task
 export const getTaskComments = async (req, res) => {
