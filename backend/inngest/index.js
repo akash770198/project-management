@@ -1,6 +1,7 @@
 
 import { Inngest } from "inngest";
 import { prisma } from "../configs/prisma.js";
+import sendEmail from "../configs/nodemailer.js"
 
 // Create Inngest client
 export const inngest = new Inngest({ id: "project-management" });
@@ -139,6 +140,52 @@ const syncWorkspaceMemberCreation = inngest.createFunction(
     }
 )
 
+// Inngest function to send Email on Task Creation
+const sendTaskAssignmentEmail = inngest.createFunction(
+    {id: 'send-task-assignment-email'},
+    {event: "app/task.assigned"},
+    async ({event, step}) => {
+        const {taskId, origin} = event.data;
+
+        const task = await prisma.task.findUnique({
+            where: {id: taskId},
+            include: {assignee: true, project: true}
+        })
+
+        await sendEmail({
+            to: task.assignee.email,
+            subject: `New Task Assigned: ${task.project.name}`,
+            body: `Hi ${task.assignee.name},<br><br>You have been assigned a new task: <strong>${task.title}</strong> in project <strong>${task.project.name}</strong>.<br><br>Task Description: ${task.description}<br><br>Due Date: ${new Date(task.due_date).toDateString()}<br><br><a href="${origin}/tasks/${task.id}">View Task</a><br><br>Best regards,<br>Your Project Management Team`
+        })
+
+        if(new Date(task.due_date).toLocaleDateString() !== new Date().toLocaleDateString()) {
+            await step.sleepUntil('wait-for-the-due-date', new Date(task.due_date))
+
+            await step.run('check-if-task-is-completed', async () => {
+                const task = await prisma.task.findUnique({
+                    where: {id: taskId},
+                    include: {assignee: true, project: true}
+                })
+
+                if(!task) {
+                    return;
+                }
+
+                if(task.status !== 'DONE') {
+                    await step.run('send-task-due-date-reminder-email', async () => {
+                        await sendEmail({
+                            to: task.assignee.email,
+                            subject: `Task Due Date Reminder: ${task.project.name}`,
+                            body: `Hi ${task.assignee.name},<br><br>This is a reminder that the task: <strong>${task.title}</strong> in project <strong>${task.project.name}</strong> is due today.<br><br>Task Description: ${task.description}<br><br>Due Date: ${new Date(task.due_date).toDateString()}<br><br><a href="${origin}/tasks/${task.id}">View Task</a><br><br>Best regards,<br>Your Project Management Team`
+                        })
+                    })
+                }
+            })
+        }
+    }
+)
+
+
 export const functions = [
     syncUserCreation,
     syncUserDeletion,
@@ -146,5 +193,6 @@ export const functions = [
     syncWorkspaceCreation,
     syncWorkspaceUpdation,
     syncWorkspaceDeletion,
-    syncWorkspaceMemberCreation
+    syncWorkspaceMemberCreation,
+    sendTaskAssignmentEmail
 ];
